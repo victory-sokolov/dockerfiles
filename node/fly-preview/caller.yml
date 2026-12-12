@@ -9,7 +9,7 @@ permissions:
 
 jobs:
     preview:
-        uses: victory-sokolov/dockerfiles/.github/workflows/fly-preview.yml@main
+        uses: victory-sokolov/github-actions/.github/workflows/fly-preview.yml@main
         with:
             org: ${{ vars.FLY_PREVIEW_ORG }}
         secrets:

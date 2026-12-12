@@ -1,0 +1,17 @@
+name: Fly.io preview
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, closed]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  preview:
+    uses: victory-sokolov/dockerfiles/.github/workflows/fly-preview.yml@main
+    with:
+      org: ${{ vars.FLY_PREVIEW_ORG }}
+      region: fra
+      memory: 1024
+    secrets:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_PREVIEW_SECRETS: ${{ secrets.FLY_PREVIEW_SECRETS }}

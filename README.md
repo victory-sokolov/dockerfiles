@@ -32,7 +32,7 @@ Copy these templates from a reviewed revision of this repository:
 | node/fly-preview/dockerignore.example | Dockerfile.preview.dockerignore |
 | node/fly-preview/caller.yml | .github/workflows/fly-preview.yml |
 
-The caller references the reusable workflow on main; merge this PR before using it, or pin to a reviewed commit SHA. Review the Docker ignore rules and exclude every credential file, including project-specific filenames. Do not copy production secrets into the build context.
+The caller references the centralized [github-actions Fly.io workflow](https://github.com/victory-sokolov/github-actions/pull/59) on main. Merge github-actions PR #59 before using the caller, or pin to a reviewed commit SHA. Dockerfiles contains only the templates; deployment logic is maintained in github-actions. Review the Docker ignore rules and exclude every credential file, including project-specific filenames. Do not copy production secrets into the build context.
 
 The app must have package.json, a Bun lockfile and a start script that listens on 0.0.0.0:3000 (or adjust both PORT and internal_port in Fly config). The default build script is build. No changes to next.config are needed for a normal Next.js server. The template retains installed dependencies and build output, deliberately favoring compatibility over minimum image size.
 

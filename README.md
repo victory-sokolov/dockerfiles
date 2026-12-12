@@ -1,2 +1,77 @@
 # Dockerfiles
 Dockerfiles that i use for development
+
+## Node.js / Next.js Fly.io PR previews
+
+The [node/fly-preview](node/fly-preview) bundle runs a normal Node.js or Bun application without a Cloudflare adapter. It leaves existing Dockerfiles and production deployments unchanged.
+
+### One-time setup
+
+1. Install flyctl and sign in with `fly auth login`.
+2. Create a dedicated preview organization in Fly.io, configure billing and inspect current quotas. Automatic stop reduces compute usage, but storage, builds and traffic may still incur charges.
+3. Create an organization-scoped token using `fly tokens create org --help` and the appropriate organization/expiry options. App-scoped deploy tokens cannot create arbitrary review apps. Store the token securely.
+4. In each consuming repository, configure Actions secret FLY_API_TOKEN and Actions variable FLY_PREVIEW_ORG (the organization slug). For example:
+
+```bash
+REPO=your-owner/your-project
+gh secret set FLY_API_TOKEN --repo "$REPO"
+gh variable set FLY_PREVIEW_ORG --body your-preview-org --repo "$REPO"
+gh label create preview --repo "$REPO" --color 0E8A16
+```
+
+Use the generic scripts repository secret CLI to distribute credentials to explicitly selected trusted repositories. Never share production tokens with previews.
+
+### Add to a project
+
+Copy these templates from a reviewed revision of this repository:
+
+| Source | Destination in application repository |
+| --- | --- |
+| node/fly-preview/Dockerfile | Dockerfile.preview |
+| node/fly-preview/fly.toml | fly.preview.toml |
+| node/fly-preview/dockerignore.example | Dockerfile.preview.dockerignore |
+| node/fly-preview/caller.yml | .github/workflows/fly-preview.yml |
+
+The caller references the reusable workflow on main; merge this PR before using it, or pin to a reviewed commit SHA. Review the Docker ignore rules and exclude every credential file, including project-specific filenames. Do not copy production secrets into the build context.
+
+The app must have package.json, a supported lockfile and a start script that listens on 0.0.0.0:3000 (or adjust both PORT and internal_port in Fly config). The default build script is build. No changes to next.config are needed for a normal Next.js server. The template retains installed dependencies and build output, deliberately favoring compatibility over minimum image size.
+
+Supported managers: Bun, npm and pnpm. Auto detection prioritizes Bun, then npm, then pnpm; set PACKAGE_MANAGER explicitly if multiple lockfiles exist. Pin pnpm in package.json's packageManager field. Node defaults to 24 and can be overridden. For apps without a build step, set BUILD_SCRIPT to an empty string. Override START_SCRIPT to select another package script. These settings can be supplied under [build.args] in fly.preview.toml, e.g.:
+
+```toml
+[build.args]
+  PACKAGE_MANAGER = "bun"
+  BUILD_SCRIPT = "build"
+  START_SCRIPT = "start"
+  NODE_VERSION = "24"
+```
+
+This is not a universal Dockerfile for Python, native system dependencies, all monorepos or apps that require special build-time configuration. Such apps can provide their own Dockerfile and still use the reusable Fly workflow. The action path and config inputs allow a different application directory and config. Do not place secrets in build args. Build-time secrets are not automated in this initial template; apps that require them need a reviewed BuildKit secret-mount strategy before rollout.
+
+### Runtime environment
+
+Optional repository Actions secret FLY_PREVIEW_SECRETS uses the upstream review action's space-separated KEY=VALUE format. For example, with placeholder values and no spaces:
+
+```text
+DATABASE_URL=postgresql://preview_user:REPLACE@preview-db.example.com/preview BETTER_AUTH_SECRET=REPLACE
+```
+
+Do not use this format for values containing whitespace or shell metacharacters without verifying upstream handling. Use preview-only database accounts and synthetic data; provision and migrate the database independently. Per-PR auth origins, OAuth callbacks and build-time public URLs are application-specific and not injected automatically.
+
+### Preview lifecycle
+
+Open a trusted same-repository PR and add the preview label. The reusable workflow calls [superfly/fly-pr-review-apps@1.5.0](https://github.com/superfly/fly-pr-review-apps), which creates/updates a uniquely named Fly app and destroys it on close. It requests one shared CPU, 1024 MB RAM, no spare machine, Frankfurt, automatic start/stop and HTTPS. Check actual machine count after deployment. The PR comment shows the URL. Removing the label does not destroy the app. Fork/Dependabot PRs are excluded. The label is not a security boundary: PR code can access preview secrets. Keep preview URLs private or add access control if needed; default Fly URLs are public.
+
+### Validate before rollout
+
+From a consuming project after copying the files:
+
+```bash
+docker build -f Dockerfile.preview -t app-preview .
+docker run --rm -p 3000:3000 app-preview
+# In another terminal:
+curl -I http://localhost:3000
+fly config validate --config fly.preview.toml
+```
+
+Supply preview-only runtime variables with docker run --env-file if necessary. Check the first PR's build, HTTP response, auth/database behavior, memory, sleep/wake, redeployment and deletion on close. If cleanup fails, verify the preview name and organization before manually destroying it. No Fly deployment or Docker build has been executed as part of this initial template.

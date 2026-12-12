@@ -2,7 +2,7 @@
 
 ARG NODE_VERSION=24
 
-FROM oven/bun:1 AS bun
+FROM oven/bun:latest AS bun
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun

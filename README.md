@@ -1,5 +1,5 @@
 # Dockerfiles
-Dockerfiles that i use for development
+Dockerfiles that I use for development
 
 ## Node.js / Next.js Fly.io PR previews
 
@@ -34,19 +34,18 @@ Copy these templates from a reviewed revision of this repository:
 
 The caller references the reusable workflow on main; merge this PR before using it, or pin to a reviewed commit SHA. Review the Docker ignore rules and exclude every credential file, including project-specific filenames. Do not copy production secrets into the build context.
 
-The app must have package.json, a supported lockfile and a start script that listens on 0.0.0.0:3000 (or adjust both PORT and internal_port in Fly config). The default build script is build. No changes to next.config are needed for a normal Next.js server. The template retains installed dependencies and build output, deliberately favoring compatibility over minimum image size.
+The app must have package.json, a Bun lockfile and a start script that listens on 0.0.0.0:3000 (or adjust both PORT and internal_port in Fly config). The default build script is build. No changes to next.config are needed for a normal Next.js server. The template retains installed dependencies and build output, deliberately favoring compatibility over minimum image size.
 
-Supported managers: Bun, npm and pnpm. Auto detection prioritizes Bun, then npm, then pnpm; set PACKAGE_MANAGER explicitly if multiple lockfiles exist. Pin pnpm in package.json's packageManager field. Node defaults to 24 and can be overridden. For apps without a build step, set BUILD_SCRIPT to an empty string. Override START_SCRIPT to select another package script. These settings can be supplied under [build.args] in fly.preview.toml, e.g.:
+Bun is the only package manager. Node defaults to 24 and can be overridden. For apps without a build step, set BUILD_SCRIPT to an empty string. Override START_SCRIPT to select another package script. These settings can be supplied under [build.args] in fly.preview.toml, e.g.:
 
 ```toml
 [build.args]
-  PACKAGE_MANAGER = "bun"
   BUILD_SCRIPT = "build"
   START_SCRIPT = "start"
   NODE_VERSION = "24"
 ```
 
-This is not a universal Dockerfile for Python, native system dependencies, all monorepos or apps that require special build-time configuration. Such apps can provide their own Dockerfile and still use the reusable Fly workflow. The action path and config inputs allow a different application directory and config. Do not place secrets in build args. Build-time secrets are not automated in this initial template; apps that require them need a reviewed BuildKit secret-mount strategy before rollout.
+This is not a universal Dockerfile for Python, native system dependencies, all monorepos or apps that require special build-time configuration. Such apps can provide their own Dockerfile and still use the reusable Fly workflow. The config input allows a different Fly configuration file. Do not place secrets in build args. Build-time secrets are not automated in this initial template; apps that require them need a reviewed BuildKit secret-mount strategy before rollout.
 
 ### Runtime environment
 
@@ -60,7 +59,7 @@ Do not use this format for values containing whitespace or shell metacharacters 
 
 ### Preview lifecycle
 
-Open a trusted same-repository PR and add the preview label. The reusable workflow calls [superfly/fly-pr-review-apps@1.5.0](https://github.com/superfly/fly-pr-review-apps), which creates/updates a uniquely named Fly app and destroys it on close. It requests one shared CPU, 1024 MB RAM, no spare machine, Frankfurt, automatic start/stop and HTTPS. Check actual machine count after deployment. The PR comment shows the URL. Removing the label does not destroy the app. Fork/Dependabot PRs are excluded. The label is not a security boundary: PR code can access preview secrets. Keep preview URLs private or add access control if needed; default Fly URLs are public.
+Open a trusted same-repository PR and add the preview label. The reusable workflow calls [superfly/fly-pr-review-apps@1.5.0](https://github.com/superfly/fly-pr-review-apps), which creates/updates a uniquely named Fly app and destroys it on close. The fly.toml template requests one shared CPU, 1 GB RAM, Frankfurt, automatic start/stop and HTTPS; the action disables high availability. Check actual machine count after deployment. The GitHub deployment environment shows the URL in the PR interface; the workflow does not post a custom comment. The environment record may remain after the Fly app is destroyed. Removing the label does not destroy the app. Fork/Dependabot PRs are excluded. The label is not a security boundary: PR code can access preview secrets. Keep preview URLs private or add access control if needed; default Fly URLs are public.
 
 ### Validate before rollout
 

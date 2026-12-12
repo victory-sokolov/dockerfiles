@@ -36,7 +36,7 @@ The caller references the centralized [github-actions Fly.io workflow](https://g
 
 The app must have package.json, a Bun lockfile and a start script that listens on 0.0.0.0:3000 (or adjust both PORT and internal_port in Fly config). The default build script is build. No changes to next.config are needed for a normal Next.js server. The template retains installed dependencies and build output, deliberately favoring compatibility over minimum image size.
 
-Bun is the only package manager. Node defaults to 24 and can be overridden. For apps without a build step, set BUILD_SCRIPT to an empty string. Override START_SCRIPT to select another package script. These settings can be supplied under [build.args] in fly.preview.toml, e.g.:
+Bun is the only package manager. Node defaults to the latest Node.js 24 patch release in the bookworm-slim image and can be overridden. Bun uses oven/bun:latest. These floating tags require a fresh base-image pull to pick up updates; use docker build --pull for local builds. For apps without a build step, set BUILD_SCRIPT to an empty string. Override START_SCRIPT to select another package script. These settings can be supplied under [build.args] in fly.preview.toml, e.g.:
 
 ```toml
 [build.args]

@@ -1,0 +1,15 @@
+**/node_modules
+.git
+.github
+.next
+.open-next
+dist
+coverage
+.env*
+!.env.example
+**/.env*
+!**/.env.example
+**/.npmrc
+**/.env.keys
+**/*.pem
+**/*.key

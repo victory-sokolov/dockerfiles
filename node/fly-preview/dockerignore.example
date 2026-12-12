@@ -1,15 +1,17 @@
+# Dependencies and generated output
 **/node_modules
+**/.next
+**/.open-next
+**/dist
+**/coverage
+
+# Repository metadata
 .git
 .github
-.next
-.open-next
-dist
-coverage
-.env*
-!.env.example
+
+# Local credentials
 **/.env*
 !**/.env.example
 **/.npmrc
-**/.env.keys
 **/*.pem
 **/*.key

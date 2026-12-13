@@ -97,3 +97,7 @@ The publishing workflow has not yet been executed; verify the package, tags and 
 ### Optional dotenvx local environment
 
 The shared workflow can opt into a fully encrypted root `.env.local` and pass `DOTENV_PRIVATE_KEY_LOCAL` via a BuildKit secret mount during build and a Fly runtime secret. Never copy `.env.keys` or plaintext credentials. Use explicit dotenvx `-f .env.local` build/start scripts and preview-only remote service endpoints; localhost database URLs are not suitable. The workflow validates the encrypted file before allowing it into the build context. Existing generic runtime secret support remains optional for other consumers.
+
+### Preview build caching
+
+The default single-package Dockerfile copies package.json and bun.lock before application source, preserving the dependency layer across source-only changes. Bun downloads use a locked BuildKit cache mount. Next.js uses a separate locked cache mount at /app/.next/cache; the reusable workflow passes PREVIEW_CACHE_SCOPE as the unique Fly app name to isolate compilation caches between PRs. Keep DOTENV_BUILD_CACHE_KEY as a nonsecret per-run invalidator for the secret-dependent build step. The private key remains a BuildKit secret, not a build argument. Cache persistence depends on the remote builder; no guaranteed speedup or measured timing is claimed. Projects needing workspace manifests, patches or source-dependent install scripts should provide their own Dockerfile. The template requires the text bun.lock file.

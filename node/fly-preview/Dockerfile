@@ -20,7 +20,9 @@ COPY . .
 RUN bun install --frozen-lockfile
 
 ARG BUILD_SCRIPT=build
-RUN if [ -n "$BUILD_SCRIPT" ]; then bun run "$BUILD_SCRIPT"; fi
+ARG DOTENV_BUILD_CACHE_KEY=none
+RUN --mount=type=secret,id=DOTENV_PRIVATE_KEY_LOCAL,env=DOTENV_PRIVATE_KEY_LOCAL \
+    if [ -n "$BUILD_SCRIPT" ]; then bun run "$BUILD_SCRIPT"; fi
 
 FROM base AS runner
 

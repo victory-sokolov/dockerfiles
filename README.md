@@ -93,3 +93,7 @@ docker run --rm ghcr.io/victory-sokolov/fly-preview:latest bun --version
 ```
 
 The publishing workflow has not yet been executed; verify the package, tags and both platforms after merging.
+
+### Optional dotenvx local environment
+
+The shared workflow can opt into a fully encrypted root `.env.local` and pass `DOTENV_PRIVATE_KEY_LOCAL` via a BuildKit secret mount during build and a Fly runtime secret. Never copy `.env.keys` or plaintext credentials. Use explicit dotenvx `-f .env.local` build/start scripts and preview-only remote service endpoints; localhost database URLs are not suitable. The workflow validates the encrypted file before allowing it into the build context. Existing generic runtime secret support remains optional for other consumers.

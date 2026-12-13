@@ -75,3 +75,21 @@ fly config validate --config fly.preview.toml
 ```
 
 Supply preview-only runtime variables with docker run --env-file if necessary. Check the first PR's build, HTTP response, auth/database behavior, memory, sleep/wake, redeployment and deletion on close. If cleanup fails, verify the preview name and organization before manually destroying it. No Fly deployment or Docker build has been executed as part of this initial template.
+
+### Automatic GHCR publishing
+
+The caller workflow [.github/workflows/publish-fly-preview.yml](.github/workflows/publish-fly-preview.yml) delegates to the existing reusable [docker-ghcr.yml](https://github.com/victory-sokolov/github-actions/blob/main/.github/workflows/docker-ghcr.yml). It publishes exactly one image: `ghcr.io/victory-sokolov/fly-preview`, with linux/amd64 and linux/arm64 variants under the same image name. On main it publishes latest and a commit-specific sha tag using the shared workflow's default tagging policy.
+
+The published target is the Dockerfile's `base` stage (Node.js 24 and latest Bun), not the final application runner. The final stage requires a consuming application's package.json, lockfile, source and build output, which are not present in the dockerfiles repository. The publishing job therefore needs no dummy app and never builds the other Dockerfiles. The image is a reusable base, not a standalone web application. Fly preview deployments continue to retrieve the centralized Dockerfile and build each application's own image; they do not depend on the GHCR package yet.
+
+Publishing triggers on main when node/fly-preview/Dockerfile or the publishing workflow changes. To refresh the floating Node/Bun base versions without a source change, run the workflow manually on main from the Actions tab. The job uses GITHUB_TOKEN with contents: read and packages: write; no Fly token or extra registry token is needed. If the GHCR package already exists, grant this repository Actions write access to it. Newly created packages may be private; explicitly configure package visibility/access before consuming the image from other projects.
+
+Example after publishing and granting read access:
+
+```bash
+docker pull ghcr.io/victory-sokolov/fly-preview:latest
+docker run --rm ghcr.io/victory-sokolov/fly-preview:latest node --version
+docker run --rm ghcr.io/victory-sokolov/fly-preview:latest bun --version
+```
+
+The publishing workflow has not yet been executed; verify the package, tags and both platforms after merging.

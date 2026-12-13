@@ -17,7 +17,7 @@ RUN apt-get update \
 
 COPY . .
 
-RUN bun install --frozen-lockfile
+RUN LEFTHOOK=0 bun install --frozen-lockfile
 
 ARG BUILD_SCRIPT=build
 ARG DOTENV_BUILD_CACHE_KEY=none

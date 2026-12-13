@@ -17,10 +17,7 @@ RUN apt-get update \
 
 COPY . .
 
-# Git hooks are unnecessary in containers. Remove only an explicit standalone
-# Lefthook prepare command from the build copy, preserving other lifecycle scripts.
-RUN node -e 'const fs = require("node:fs"); const file = "package.json"; const pkg = JSON.parse(fs.readFileSync(file, "utf8")); if (pkg.scripts?.prepare?.trim() === "lefthook install") { delete pkg.scripts.prepare; fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\\n"); }' \
-    && LEFTHOOK=0 bun install --frozen-lockfile
+RUN LEFTHOOK=0 bun install --frozen-lockfile
 
 ARG BUILD_SCRIPT=build
 ARG DOTENV_BUILD_CACHE_KEY=none

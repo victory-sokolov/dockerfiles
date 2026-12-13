@@ -15,15 +15,20 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY . .
+COPY package.json bun.lock ./
 
-RUN CI=true LEFTHOOK=0 bun install --frozen-lockfile
+RUN --mount=type=cache,id=fly-preview-bun,target=/root/.bun/install/cache,sharing=locked \
+    CI=true LEFTHOOK=0 bun install --frozen-lockfile
+
+COPY . .
 
 ENV NODE_ENV=production
 
 ARG BUILD_SCRIPT=build
 ARG DOTENV_BUILD_CACHE_KEY=none
-RUN --mount=type=secret,id=DOTENV_PRIVATE_KEY_LOCAL,env=DOTENV_PRIVATE_KEY_LOCAL \
+ARG PREVIEW_CACHE_SCOPE=local
+RUN --mount=type=cache,id=fly-preview-next-${PREVIEW_CACHE_SCOPE},target=/app/.next/cache,sharing=locked \
+    --mount=type=secret,id=DOTENV_PRIVATE_KEY_LOCAL,env=DOTENV_PRIVATE_KEY_LOCAL \
     if [ -n "$BUILD_SCRIPT" ]; then bun run "$BUILD_SCRIPT"; fi
 
 FROM base AS runner

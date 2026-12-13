@@ -17,7 +17,9 @@ RUN apt-get update \
 
 COPY . .
 
-RUN LEFTHOOK=0 bun install --frozen-lockfile
+RUN CI=true LEFTHOOK=0 bun install --frozen-lockfile
+
+ENV NODE_ENV=production
 
 ARG BUILD_SCRIPT=build
 ARG DOTENV_BUILD_CACHE_KEY=none

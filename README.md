@@ -23,16 +23,17 @@ Use the generic scripts repository secret CLI to distribute credentials to expli
 
 ### Add to a project
 
-Copy these templates from a reviewed revision of this repository:
+Copy only [caller.yml](node/fly-preview/caller.yml) to .github/workflows/fly-preview.yml in the application repository. The centralized [github-actions workflow](https://github.com/victory-sokolov/github-actions/pull/60) downloads the other templates automatically at deployment time. No Dockerfile, Fly TOML or preview ignore file needs to be committed to applications that use the defaults.
 
-| Source | Destination in application repository |
+| Central template | Temporary runner filename |
 | --- | --- |
 | node/fly-preview/Dockerfile | Dockerfile.preview |
 | node/fly-preview/fly.toml | fly.preview.toml |
 | node/fly-preview/dockerignore.example | Dockerfile.preview.dockerignore |
-| node/fly-preview/caller.yml | .github/workflows/fly-preview.yml |
 
-The caller references the centralized [github-actions Fly.io workflow](https://github.com/victory-sokolov/github-actions/pull/59) on main. Merge github-actions PR #59 before using the caller, or pin to a reviewed commit SHA. Dockerfiles contains only the templates; deployment logic is maintained in github-actions. Review the Docker ignore rules and exclude every credential file, including project-specific filenames. Do not copy production secrets into the build context.
+Merge this Dockerfiles PR before github-actions PR #60. The caller uses the centralized workflow on main. To pin the template version, set templates-ref to a reviewed commit SHA in the caller's with block. Existing project-owned files at these paths are not overwritten. The workflow merges existing .dockerignore rules into a generated preview ignore file and reapplies common credential exclusions. Review all project-specific credential filenames and exclude them; an existing Dockerfile.preview.dockerignore is a complete override. For custom infrastructure, commit only fly.preview.toml. For entirely project-owned deployment files, set use-templates to false.
+
+Do not copy production secrets into the build context.
 
 The app must have package.json, a Bun lockfile and a start script that listens on 0.0.0.0:3000 (or adjust both PORT and internal_port in Fly config). The default build script is build. No changes to next.config are needed for a normal Next.js server. The template retains installed dependencies and build output, deliberately favoring compatibility over minimum image size.
 
@@ -59,11 +60,11 @@ Do not use this format for values containing whitespace or shell metacharacters 
 
 ### Preview lifecycle
 
-Open a trusted same-repository PR and add the preview label. The reusable workflow calls [superfly/fly-pr-review-apps@1.5.0](https://github.com/superfly/fly-pr-review-apps), which creates/updates a uniquely named Fly app and destroys it on close. The fly.toml template requests one shared CPU, 1 GB RAM, Frankfurt, automatic start/stop and HTTPS; the action disables high availability. Check actual machine count after deployment. The GitHub deployment environment shows the URL in the PR interface; the workflow does not post a custom comment. The environment record may remain after the Fly app is destroyed. Removing the label does not destroy the app. Fork/Dependabot PRs are excluded. The label is not a security boundary: PR code can access preview secrets. Keep preview URLs private or add access control if needed; default Fly URLs are public.
+Open a trusted same-repository PR and add the preview label. The reusable workflow calls [superfly/fly-pr-review-apps](https://github.com/superfly/fly-pr-review-apps), which creates/updates a uniquely named Fly app and destroys it on close. The fly.toml template requests one shared CPU, 1 GB RAM, Frankfurt, automatic start/stop and HTTPS; the action disables high availability. Check actual machine count after deployment. The GitHub deployment environment shows the URL in the PR interface; the workflow does not post a custom comment. The environment record may remain after the Fly app is destroyed. Removing the label does not destroy the app. Fork/Dependabot PRs are excluded. The label is not a security boundary: PR code can access preview secrets. Keep preview URLs private or add access control if needed; default Fly URLs are public.
 
 ### Validate before rollout
 
-From a consuming project after copying the files:
+For optional local validation only, download the templates from a reviewed revision into a disposable checkout of the consuming project. Then run:
 
 ```bash
 docker build -f Dockerfile.preview -t app-preview .

@@ -2,21 +2,12 @@ name: Deploy shared preview PostgreSQL
 
 on:
     workflow_dispatch:
-        inputs:
-            app:
-                description: Globally unique dedicated preview PostgreSQL app name
-                required: true
-                type: string
-            org:
-                description: Fly preview organization slug
-                required: true
-                type: string
 
 permissions:
     contents: read
 
 concurrency:
-    group: shared-preview-postgres-${{ inputs.app }}
+    group: shared-preview-postgres
     cancel-in-progress: false
 
 jobs:
@@ -34,10 +25,12 @@ jobs:
             - name: Provision and deploy database
               env:
                   FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-                  DB_APP: ${{ inputs.app }}
-                  FLY_ORG: ${{ inputs.org }}
+                  DB_APP: victory-preview-postgres
+                  FLY_ORG: ${{ vars.FLY_PREVIEW_ORG }}
               run: |
                   set -euo pipefail
+                  [[ -n "$FLY_ORG" ]] || { echo "Missing GitHub Actions variable FLY_PREVIEW_ORG" >&2; exit 1; }
+                  [[ -n "$FLY_API_TOKEN" ]] || { echo "Missing GitHub Actions secret FLY_API_TOKEN" >&2; exit 1; }
                   [[ "$DB_APP" =~ ^[a-z][a-z0-9-]+$ && "$DB_APP" == *preview* ]]
                   apps=$(flyctl apps list --org "$FLY_ORG" --json)
                   if ! jq -e --arg app "$DB_APP" 'any(.[]; .Name == $app or .name == $app)' <<< "$apps" >/dev/null; then

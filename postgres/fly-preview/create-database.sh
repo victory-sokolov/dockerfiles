@@ -31,7 +31,7 @@ password=$(cat "$file")
 
 # Run through the local Unix socket as the PostgreSQL OS user.
 # SQL inputs are constrained above; no credential is passed in process arguments.
-gosu postgres psql -X -q -v ON_ERROR_STOP=1 -d postgres >/dev/null <<SQL
+su-exec postgres psql -X -q -v ON_ERROR_STOP=1 -d postgres >/dev/null <<SQL
 REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
 REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
 

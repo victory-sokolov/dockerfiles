@@ -1,0 +1,19 @@
+primary_region = "fra"
+
+[build]
+dockerfile = "Dockerfile"
+
+[env]
+POSTGRES_USER = "postgres"
+POSTGRES_DB = "postgres"
+PGDATA = "/var/lib/postgresql/18/docker"
+POSTGRES_INITDB_ARGS = "--auth-host=scram-sha-256 --auth-local=peer"
+
+[[mounts]]
+source = "pgdata"
+destination = "/var/lib/postgresql"
+
+[[vm]]
+cpu_kind = "shared"
+cpus = 1
+memory = "512mb"

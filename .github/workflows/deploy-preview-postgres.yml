@@ -1,0 +1,57 @@
+name: Deploy shared preview PostgreSQL
+
+on:
+    workflow_dispatch:
+        inputs:
+            app:
+                description: Globally unique dedicated preview PostgreSQL app name
+                required: true
+                type: string
+            org:
+                description: Fly preview organization slug
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+concurrency:
+    group: shared-preview-postgres-${{ inputs.app }}
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        environment: preview-database
+        defaults:
+            run:
+                working-directory: postgres/fly-preview
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+            - uses: superfly/flyctl-actions/setup-flyctl@master
+            - name: Provision and deploy database
+              env:
+                  FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+                  DB_APP: ${{ inputs.app }}
+                  FLY_ORG: ${{ inputs.org }}
+              run: |
+                  set -euo pipefail
+                  [[ "$DB_APP" =~ ^[a-z][a-z0-9-]+$ && "$DB_APP" == *preview* ]]
+                  apps=$(flyctl apps list --org "$FLY_ORG" --json)
+                  if ! jq -e --arg app "$DB_APP" 'any(.[]; .Name == $app or .name == $app)' <<< "$apps" >/dev/null; then
+                      flyctl apps create "$DB_APP" --org "$FLY_ORG"
+                  fi
+                  volumes=$(flyctl volumes list --app "$DB_APP" --json)
+                  if ! jq -e 'any(.[]; (.name // .Name) == "pgdata")' <<< "$volumes" >/dev/null; then
+                      flyctl volumes create pgdata --app "$DB_APP" --region fra --size 1 --yes
+                  fi
+                  # Preserve the initialization secret on subsequent deployments.
+                  secrets=$(flyctl secrets list --app "$DB_APP" --json)
+                  if ! jq -e 'any(.[]; (.name // .Name) == "POSTGRES_PASSWORD")' <<< "$secrets" >/dev/null; then
+                      password=$(openssl rand -hex 32)
+                      echo "::add-mask::$password"
+                      printf 'POSTGRES_PASSWORD=%s\n' "$password" | flyctl secrets import --app "$DB_APP" --stage
+                  fi
+                  flyctl deploy --app "$DB_APP" --config fly.toml --remote-only --ha=false

@@ -1,6 +1,12 @@
 # Dockerfiles
 Dockerfiles that I use for development
 
+## Install images locally
+
+Run `make install` from the repository root with Docker and `fzf` installed. Search for a Dockerfile or Compose file, press Enter to select it, or press Esc to cancel.
+
+A Dockerfile builds locally with the tag `dockerfiles/<directory>:latest`, using hyphens for nested directory separators and the Dockerfile suffix as the tag for variants such as `Dockerfile.prod`. A Compose file requires the Docker Compose plugin and pulls registry images and builds local service images without starting containers. Templates that depend on application files or environment settings still need those inputs.
+
 ## Node.js / Next.js Fly.io PR previews
 
 The [node/fly-preview](node/fly-preview) bundle runs a normal Node.js or Bun application without a Cloudflare adapter. It leaves existing Dockerfiles and production deployments unchanged.

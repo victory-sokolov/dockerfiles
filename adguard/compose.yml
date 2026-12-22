@@ -1,8 +1,9 @@
-
 services:
   adguardhome:
     container_name: adguardhome
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - 'adguard_data:/opt/adguardhome/work'
       - 'adguard_config:/opt/adguardhome/conf'
@@ -13,4 +14,8 @@ services:
       - '443:443/tcp'
       - '443:443/udp'
       - '3000:3000/tcp'
-    image: adguard/adguardhome
+    image: adguard/adguardhome:v1.0.3
+
+volumes:
+  adguard_data:
+  adguard_config:

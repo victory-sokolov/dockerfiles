@@ -1,14 +1,19 @@
 
 services:
   elastic:
-    image: docker.elastic.co/elasticsearch/elasticsearch:7.16.2
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
     container_name: elastic
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - node.name=node01
-      - cluster.name=es-cluster-7
+      - cluster.name=es-cluster-8
       - discovery.type=single-node
       - "ES_JAVA_OPTS=-Xms128m -Xmx128m"
+      # Local development only: enable authentication/TLS before exposing this service.
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
     ulimits:
       memlock:
         soft: -1
@@ -16,19 +21,23 @@ services:
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     ports:
-      - 9200:9200
-      - "9300:9300"
+      - "127.0.0.1:9200:9200"
+      - "127.0.0.1:9300:9300"
     networks:
       - es-network
 
   logstash:
-    image: docker.elastic.co/logstash/logstash:7.16.2
+    image: docker.elastic.co/logstash/logstash:8.19.26
     container_name: logstash
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./logstash.config:/usr/share/logstash/pipeline/logstash.conf:ro
     ports:
-      - "5140:5140/udp"
-      - "5000:5000"
-      - "9600:9600"
+      - "127.0.0.1:5140:5140/udp"
+      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:9600:9600"
     environment:
       LS_JAVA_OPTS: "-Xmx1g -Xms1g"
     networks:
@@ -37,11 +46,15 @@ services:
       - elastic
 
   kibana:
-    image: docker.elastic.co/kibana/kibana:7.16.2
+    image: docker.elastic.co/kibana/kibana:8.19.26
+    container_name: kibana
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       ELASTICSEARCH_HOSTS: http://elastic:9200
     ports:
-      - 5601:5601
+      - "127.0.0.1:5601:5601"
     networks:
       - es-network
     depends_on:

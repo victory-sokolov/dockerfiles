@@ -1,9 +1,13 @@
 services:
 
   traefik:
-    image: traefik:v1.7
+    image: traefik:v3.8.3
     container_name: traefik
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - "--configFile=/etc/traefik/traefik.toml"
     ports:
       - '80:80'
       - '443:443'
@@ -11,34 +15,36 @@ services:
       - default
       - traefik
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./traefik.toml:/etc/traefik/traefik.toml
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik.toml:/etc/traefik/traefik.toml:ro
       - ./acme:/etc/traefik/acme
-    labels:
-      - traefik.frontend.headers.customResponseHeaders=Access-Control-Allow-Origin:*
-    stdin_open: true
-    tty: true
 
   portainer:
-    image: portainer/portainer:latest
+    image: portainer/portainer-ce:2.45.6
     container_name: portainer
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./portainer-data:/data
+    networks:
+      - default
+      - traefik
     labels:
-      - traefik.frontend.rule=Host:portainer.<your-domain>
-    stdin_open: true
-    tty: true
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.portainer.rule=Host(`portainer.your-domain`)"
+      - "traefik.http.services.portainer.loadbalancer.server.port=9000"
 
   watchtower:
-    image: v2tec/watchtower:latest
+    image: nickfedor/watchtower:1.25.1
     container_name: watchtower
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    stdin_open: true
-    tty: true
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
 networks:
   traefik:

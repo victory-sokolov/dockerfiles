@@ -2,6 +2,9 @@ node_modules
 dist
 .git
 .gitignore
+Dockerfile
+Dockerfile.*
+.dockerignore
 .env
 .env.local
 .env.*.local

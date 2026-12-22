@@ -1,43 +1,36 @@
-FROM python:3.14-slim as builder
+FROM python:3.14-slim AS builder
 
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc curl
+RUN pip install --no-cache-dir uv flake8
 
-RUN pip install --upgrade pip
-RUN pip install uv flake8==3.9.1
+COPY requirements.txt .
+RUN uv venv /opt/venv \
+    && uv pip install --python /opt/venv/bin/python --no-cache -r requirements.txt
+
 COPY . .
 RUN flake8 --ignore=E501,F401 .
 
-COPY requirements.txt .
-RUN uv venv .venv && \
-    . .venv/bin/activate && \
-    uv pip install -r requirements.txt && \
-    uv pip wheel --no-deps --wheel-dir /usr/src/app/wheels -r requirements.txt
-
 FROM python:3.14-slim
 
-RUN mkdir -p /home/app
-RUN addgroup --system app && adduser --system --group app
+RUN groupadd --system app \
+    && useradd --system --gid app --create-home --home-dir /home/app app
 
-ENV HOME=/home/app
-ENV APP_HOME=/home/app/web
-RUN mkdir $APP_HOME
+ENV HOME=/home/app \
+    APP_HOME=/home/app/web \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
+
+RUN mkdir -p "$APP_HOME" && chown app:app "$APP_HOME"
 WORKDIR $APP_HOME
 
-COPY --from=builder /usr/src/app/wheels /wheels
-COPY --from=builder /app/requirements.txt .
-RUN uv venv .venv && \
-    . .venv/bin/activate && \
-    uv pip install --no-cache /wheels/*
-ENV PATH="/home/app/web/.venv/bin:$PATH"
-
-COPY . $APP_HOME
-
-RUN chown -R app:app $APP_HOME
+COPY --from=builder /opt/venv /opt/venv
+COPY --chown=app:app . $APP_HOME
 
 USER app
+
+EXPOSE 8000

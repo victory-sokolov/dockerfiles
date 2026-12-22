@@ -1,6 +1,10 @@
 FROM python:3.14-slim-bookworm
 
-RUN apt-get update -y && \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
@@ -9,12 +13,19 @@ RUN apt-get update -y && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
-COPY . .
+RUN useradd --create-home --shell /bin/bash app
 
-RUN pip install uv && uv venv .venv && \
-    . .venv/bin/activate && \
-    uv pip install -r requirements.txt
-ENV PATH="/app/.venv/bin:$PATH"
+WORKDIR /app
+RUN chown app:app /app
+
+RUN pip install --no-cache-dir uv
+
+COPY --chown=app:app . .
+
+RUN uv venv /opt/venv && \
+    uv pip install --python /opt/venv/bin/python --no-cache -r requirements.txt
+ENV PATH="/opt/venv/bin:$PATH"
+
+USER app
 
 CMD ["/bin/bash"]

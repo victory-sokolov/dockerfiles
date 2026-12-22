@@ -4,27 +4,43 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - CELERY_BROKER_URL=amqp://${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}:${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}@rabbit:5672//
     volumes:
       - type: bind
         source: .
         target: /app
-    links:
-      - rabbit
     depends_on:
-      - rabbit
+      rabbit:
+        condition: service_healthy
   rabbit:
     hostname: rabbit
-    image: rabbitmq:latest
+    image: rabbitmq:4.4.2-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - RABBITMQ_DEFAULT_USER=myuser
-      - RABBITMQ_DEFAULT_PASS=mypassword
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER:?Set RABBITMQ_DEFAULT_USER in .env}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS:?Set RABBITMQ_DEFAULT_PASS in .env}
     ports:
-      - "5672:5672"
+      - "127.0.0.1:5672:5672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
   rproxy:
     hostname: rproxy
-    image: anuragrana/rotating-proxy
+    image: anuragrana/rotating-proxy@sha256:12bc52e45518049dfbbd53c996538d1979e7e0c0edd9e68c9c0a837b6a424b01
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - tors=25
     ports:
-      - "5566:5566"
-      - "4444:4444"
+      - "127.0.0.1:5566:5566"
+      - "127.0.0.1:4444:4444"

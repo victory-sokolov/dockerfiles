@@ -1,8 +1,10 @@
 services:
 
   nginx:
-    image: jonasal/nginx-certbot:latest
+    image: jonasal/nginx-certbot:6.2.0
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - CERTBOT_EMAIL
     env_file:
@@ -12,5 +14,12 @@ services:
       - 443:443
     healthcheck:
       test: ["CMD", "service", "nginx", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     volumes:
       - nginx_secrets:/etc/letsencrypt
+
+volumes:
+  nginx_secrets:

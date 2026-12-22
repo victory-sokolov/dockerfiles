@@ -1,9 +1,11 @@
 services:
   n8n:
-    image: n8nio/n8n:latest
+    image: n8nio/n8n:2.50.18
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - 5678:5678
+      - "127.0.0.1:5678:5678"
     environment:
       - N8N_HOST=${N8N_HOST:-localhost}
       - N8N_PORT=5678

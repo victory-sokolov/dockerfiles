@@ -1,9 +1,8 @@
-FROM nginx:alpine
+FROM nginx:1.30.9-alpine
 
-COPY nginx.conf /etc/nginx/
+COPY nginx.conf /etc/nginx/nginx.conf
 COPY symfony.conf /etc/nginx/conf.d/default.conf
 
-CMD ["nginx"]
-
 EXPOSE 80
-EXPOSE 443
+
+CMD ["nginx"]

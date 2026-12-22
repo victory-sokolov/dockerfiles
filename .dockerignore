@@ -20,10 +20,13 @@ node_modules
 # Python related
 .venv
 .env
+.env.*
 .coveragerc
 
 # PHP
 vendor/
 
-# ENV
-.env.test
+# Secrets
+*.pem
+*.key
+*.crt

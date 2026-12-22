@@ -1,13 +1,32 @@
 services:
   hub:
-    image: selenium/hub
+    image: selenium/hub:4.55.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "4444:4444"
+      - "127.0.0.1:4444:4444"
   firefox:
-    image: selenium/node-firefox
-    links:
+    image: selenium/node-firefox:4.55.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 2gb
+    depends_on:
       - hub
+    environment:
+      - SE_EVENT_BUS_HOST=hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
   chrome:
-    image: selenium/node-chrome
-    links:
+    image: selenium/node-chrome:4.55.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 2gb
+    depends_on:
       - hub
+    environment:
+      - SE_EVENT_BUS_HOST=hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443

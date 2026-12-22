@@ -2,15 +2,17 @@ services:
 
   couchdb:
     restart: unless-stopped
-    env_file: 
-      - .env.local
+    security_opt:
+      - no-new-privileges:true
+    env_file:
+      - .env
     environment:
       - NODENAME=couchdb.readitlater
     build:
-      context: ./docker/couchdb
+      context: .
       dockerfile: Dockerfile
     ports:
-      - 5984:5984
+      - "127.0.0.1:5984:5984"
     volumes:
       - data-couch-0:/opt/couchdb/data
       - cfg-couch-0:/opt/couchdb/etc/local.d

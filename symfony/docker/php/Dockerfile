@@ -36,7 +36,10 @@ RUN if [ "${PHP_XDEBUG_MODE}" != "off" ]; then \
 
 COPY php.ini /usr/local/etc/php/conf.d/99-custom.ini
 COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-symfony.conf
-RUN rm -f /usr/local/etc/php-fpm.d/www.conf /usr/local/etc/php-fpm.d/www.conf.default /usr/local/etc/php-fpm.d/zz-docker.conf
+RUN rm -f /usr/local/etc/php-fpm.d/www.conf \
+    /usr/local/etc/php-fpm.d/www.conf.default \
+    /usr/local/etc/php-fpm.d/docker.conf \
+    /usr/local/etc/php-fpm.d/zz-docker.conf
 
 WORKDIR /var/www/symfony
 

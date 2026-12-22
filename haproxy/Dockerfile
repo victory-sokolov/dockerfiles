@@ -1,19 +1,21 @@
 FROM haproxy:3.4
 
-# Ensure the 'haproxy' user is already present
 USER root
-RUN id -u haproxy >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin haproxy
-
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --chmod=0644 haproxy.cfg /usr/local/etc/haproxy/haproxy.cfg
+RUN mkdir -p /run/haproxy /usr/local/etc/haproxy/certs \
+    && chown haproxy:haproxy /run/haproxy /usr/local/etc/haproxy/certs
 
-# Switch back to haproxy runtime user
+COPY haproxy.cfg /usr/local/etc/haproxy/haproxy.cfg
+
 USER haproxy
 
 EXPOSE 80 443
 
+# HAPROXY_STATS_PASSWORD is expanded by HAProxy from the environment.
+CMD ["sh", "-c", ": \"${HAPROXY_STATS_PASSWORD:?Set HAPROXY_STATS_PASSWORD at runtime}\" && exec haproxy -f /usr/local/etc/haproxy/haproxy.cfg"]
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg || exit 1
+    CMD curl -fsS -u "admin:$HAPROXY_STATS_PASSWORD" http://127.0.0.1:1936/stats >/dev/null || exit 1

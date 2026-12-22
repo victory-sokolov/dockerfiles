@@ -12,15 +12,14 @@ services:
       - no-new-privileges:true
     ports:
       - "127.0.0.1:5432:5432"
+    env_file:
+      - ./docker/.env
     environment:
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_USER=${POSTGRES_USER}
       - PGDATA=/var/lib/postgresql/data/db-files/
     volumes:
       - db-data:/var/lib/postgresql/data:rw
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -48,9 +47,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
-      - APP_ENV=${APP_ENV}
-      - APP_SECRET=${APP_SECRET}
-      - DATABASE_URL=${DATABASE_URL}
+    env_file:
+      - ./docker/.env
     volumes:
       - .:/var/www/symfony:cached

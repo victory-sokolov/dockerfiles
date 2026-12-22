@@ -1,8 +1,9 @@
 FROM node:24-slim AS base
 
-ENV PNPM_HOME="/pnpm" \
-    PATH="$PNPM_HOME:$PATH" \
-    NPM_CONFIG_LOGLEVEL=warn
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+ENV COREPACK_HOME="/pnpm/corepack"
+ENV NPM_CONFIG_LOGLEVEL=warn
 RUN corepack enable
 
 WORKDIR /app
@@ -29,11 +30,12 @@ RUN --mount=type=cache,id=pnpmcache,target=/pnpm_store \
 FROM base AS runner
 ENV NODE_ENV=production
 
-RUN chown -R node:node /pnpm /app
-
+COPY --from=deps --chown=node:node /pnpm /pnpm
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
+
+RUN chown node:node /app
 
 USER node
 

@@ -5,8 +5,6 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
-    environment:
-      - CERTBOT_EMAIL
     env_file:
       - ./nginx.env
     ports:
@@ -20,6 +18,7 @@ services:
       start_period: 30s
     volumes:
       - nginx_secrets:/etc/letsencrypt
+      - ./nginx.conf:/etc/nginx/user_conf.d/default.conf:ro
 
 volumes:
   nginx_secrets:

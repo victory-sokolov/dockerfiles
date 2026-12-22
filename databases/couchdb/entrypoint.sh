@@ -6,6 +6,9 @@ set -euo pipefail
 
 # Start CouchDB in background
 /docker-entrypoint.sh couchdb &
+couchdb_pid=$!
+
+trap 'kill -TERM "$couchdb_pid" 2>/dev/null || true' TERM INT
 
 # Wait for CouchDB to be ready
 ready=false
@@ -31,4 +34,4 @@ for db in _users _replicator _global_changes; do
 done
 
 # Wait for CouchDB to finish (keep foreground process alive)
-wait
+wait "$couchdb_pid"

@@ -87,24 +87,23 @@ services:
   # PgBouncer — connection pooler (sits between Fastify and Postgres)
   # ────────────────────────────────────────────────────────────────────────────
   pgbouncer:
-    image: ghcr.io/cloudnative-pg/pgbouncer:1.25.1
+    image: edoburu/pgbouncer:v1.26.2-p0
     container_name: pgbouncer
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     expose:
-      - '${PGBOUNCER_PORT}'
-    volumes:
-      - ./config/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
-      - ./config/pgbouncer/entrypoint.sh:/etc/pgbouncer/entrypoint.sh:ro
+      - '${PGBOUNCER_PORT:-6432}'
     environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      PGBOUNCER_PORT: ${PGBOUNCER_PORT}
-    entrypoint: ['/bin/sh', '/etc/pgbouncer/entrypoint.sh']
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      LISTEN_PORT: ${PGBOUNCER_PORT:-6432}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 25
     networks:
       - internal
     depends_on:
@@ -114,7 +113,7 @@ services:
       test:
         [
           'CMD-SHELL',
-          'PGPASSWORD=$$POSTGRES_PASSWORD pg_isready -h 127.0.0.1 -p $$PGBOUNCER_PORT -U $$POSTGRES_USER -d $$POSTGRES_DB',
+          'PGPASSWORD=$$DB_PASSWORD psql -h 127.0.0.1 -p $${LISTEN_PORT:-6432} -U $$DB_USER -d $$DB_NAME -c "SELECT 1"',
         ]
       interval: 15s
       timeout: 5s
@@ -190,12 +189,7 @@ services:
       R2_BUCKET: ${R2_BUCKET}
       R2_ENDPOINT: ${R2_ENDPOINT} # https://<account-id>.r2.cloudflarestorage.com
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
-    entrypoint: ['/bin/sh', '-c']
-    # Run once on start, then via cron at 02:00 UTC daily
-    command: >
-      echo '0 2 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1' | crontab - &&
-      /usr/local/bin/backup.sh &&
-      crond -f -l 2
+      AWS_DEFAULT_REGION: auto
     networks:
       - internal
       - public

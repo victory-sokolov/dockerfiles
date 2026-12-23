@@ -1,30 +1,31 @@
-FROM python:3.14-bookworm AS base
+FROM python:3.14-slim-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONIOENCODING=UTF-8 \
-    PIP_NO_CACHE_DIR=off \
+    PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=on \
     PIP_DEFAULT_TIMEOUT=100
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN echo "Acquire::http::Pipeline-Depth 0;" > /etc/apt/apt.conf.d/99custom && \
-    echo "Acquire::http::No-Cache true;" >> /etc/apt/apt.conf.d/99custom && \
-    echo "Acquire::BrokenProxy    true;" >> /etc/apt/apt.conf.d/99custom
+RUN useradd --create-home --shell /bin/bash app
+WORKDIR /app
+RUN chown app:app /app
 
-RUN apt-get clean \
-    && apt-get update && apt-get upgrade -y \
-    && apt-get install -y --fix-missing \
-    build-essential 
+RUN pip install --no-cache-dir uv
 
+COPY --chown=app:app requirements.txt ./
+RUN uv venv /opt/venv && \
+    uv pip install --python /opt/venv/bin/python --no-cache -r requirements.txt
+ENV PATH="/opt/venv/bin:$PATH"
 
-COPY . .
+COPY --chown=app:app . .
 
-RUN uv venv .venv && \
-    . .venv/bin/activate && \
-    uv pip install -r requirements.txt
-ENV PATH="/app/.venv/bin:$PATH"
+USER app
 
 EXPOSE 8085
 

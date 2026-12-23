@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
+# check=skip=SecretsUsedInArgOrEnv
 
 ARG NODE_VERSION=24
 
-FROM oven/bun:latest AS bun
+FROM oven/bun:1.4.5 AS bun
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun

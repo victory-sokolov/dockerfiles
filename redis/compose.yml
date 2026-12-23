@@ -1,19 +1,23 @@
 
 services:
   redis-server:
-    image: redis:8.2
+    image: redis:8.8-alpine
     container_name: redis_server
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - 6379:6379
-    command: redis-server --bind --loglevel warning
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--loglevel", "warning"]
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
     volumes:
       - cache:/data
-      - ./redis.conf:/usr/local/etc/redis/redis.conf
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
 
 volumes:
   cache:
     driver: local
-

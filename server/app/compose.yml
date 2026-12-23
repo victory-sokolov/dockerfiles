@@ -1,9 +1,11 @@
 
 services:
   db:
-    image: mongo 
+    image: mongo:8.0
     container_name: mongodb # default name: myapp_db_1
-    restart: always # restart the container if crashes
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       # will mount the db-data dir inside the cwd as volume
       - ./db-data:/data/db
@@ -13,21 +15,27 @@ services:
     build: ./server
     image: myapp/server
     container_name: server
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     depends_on: # starts after the db
-      - mongo
+      - db
     networks: # attach the container to the traefik network,
       - traefik # so that traefik can route traffic to it
       - default # attach it also to the default network to see db
     labels:
       # define the domain associated to this service
       # DNS must point to your server
-      - traefik.frontend.rule=Host:api.myapp.com
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.server.rule=Host(`api.myapp.com`)"
 
   frontend:
-    image: nginx
+    image: nginx:1.30.9-alpine
     container_name: frontend
-    restart: always
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       # mount the html as read-only (least privilege principle)
       - ./frontend:/usr/share/nginx/html:ro
@@ -36,9 +44,12 @@ services:
       - traefik
     labels:
       # assign two domains to this service, the first is the primary
-      - traefik.frontend.rule=Host:myapp.com,en.myapp.com
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.frontend.rule=Host(`myapp.com`) || Host(`en.myapp.com`)"
+      - "traefik.http.services.frontend.loadbalancer.server.port=80"
 
 networks: # link the traefik network created in the traefik's docker-compose
   traefik:
-    external:
-      name: traefik
+    external: true
+    name: traefik

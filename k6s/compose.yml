@@ -1,6 +1,8 @@
 services:
   k6-generic:
-    image: grafana/k6:latest
+    image: grafana/k6:1.8.3
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./k6-scripts:/scripts
       - ./k6-results:/results
@@ -14,7 +16,9 @@ services:
       - k6-network
 
   k6-extension:
-    image: grafana/k6:latest
+    image: grafana/k6:1.8.3
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./k6-scripts:/scripts
       - ./k6-results:/results
@@ -27,24 +31,30 @@ services:
     command: ["run"]  # This will be overridden by CLI
 
   influxdb:
-    image: influxdb:1.8
+    image: influxdb:1.8.10
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - INFLUXDB_DB=k6
       - INFLUXDB_HTTP_AUTH_ENABLED=false
     ports:
-      - "8086:8086"
+      - "127.0.0.1:8086:8086"
     volumes:
       - influxdb-data:/var/lib/influxdb
     networks:
       - k6-network
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.2.8
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - grafana-data:/var/lib/grafana
     depends_on:

@@ -3,17 +3,19 @@ services:
   postgres:
     build:
       context: .
-    restart: on-failure
+      args:
+        POSTGRES_VERSION: ${POSTGRES_VERSION:-18}
+    restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     env_file:
       - .env
     ports:
-      - 5432:5432
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -p ${PGPORT} -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -21,16 +23,17 @@ services:
   pgbouncer:
     build:
       context: ./pgbouncer
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     networks:
       - default
     env_file:
       - .env
     ports:
-      - 6432:6432
-    environment:
-      <<: *default-env
+      - "127.0.0.1:6432:6432"
     healthcheck:
-      test: ["CMD-SHELL", 'PGPASSWORD=${POSTGRES_PASSWORD} psql -h 127.0.0.1 -p 6432 -U pgbouncer -d ${POSTGRES_DB}']
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -p 6432 -U $$POSTGRES_USER -d $$POSTGRES_DB -c 'SELECT 1'"]
       interval: 5s
       timeout: 5s
       retries: 3
@@ -40,17 +43,19 @@ services:
         condition: service_healthy
 
   pgadmin-compose:
-    image: dpage/pgadmin4
+    image: dpage/pgadmin4:9.20.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL}
       - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD}
     env_file:
       - .env
     ports:
-      - "16543:80"
+      - "127.0.0.1:16543:80"
     depends_on:
       - postgres
-
 
 volumes:
   postgres:

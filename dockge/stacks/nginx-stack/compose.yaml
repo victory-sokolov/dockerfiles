@@ -1,7 +1,9 @@
 services:
   nginx:
-    image: nginx:latest
+    image: nginx:1.30.9-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - 8080:80
+      - 127.0.0.1:8080:80
 networks: {}

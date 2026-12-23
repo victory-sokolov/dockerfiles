@@ -1,49 +1,68 @@
 services:
   web:
-    build: ./app
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     command: bash -c 'while !</dev/tcp/db/5432; do sleep 1; done; gunicorn --bind 0.0.0.0:8000 config.wsgi'
-    ports:
-      - 8008:8000
+    expose:
+      - 8000
     environment:
       - DEBUG=0
-      - DATABASE_URL=postgresql://django_traefik:django_traefik@db:5432/django_traefik
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-django_traefik}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-django_traefik}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.django.rule=Host(`django-traefik.your-domain.com`)"
+      - "traefik.http.routers.django.entrypoints=websecure"
       - "traefik.http.routers.django.tls=true"
       - "traefik.http.routers.django.tls.certresolver=letsencrypt"
+      - "traefik.http.services.django.loadbalancer.server.port=8000"
 
   db:
-    image: postgres:13-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data/
     expose:
       - 5432
     environment:
-      - POSTGRES_USER=django_traefik
-      - POSTGRES_PASSWORD=django_traefik
-      - POSTGRES_DB=django_traefik
+      - POSTGRES_USER=${POSTGRES_USER:-django_traefik}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - POSTGRES_DB=${POSTGRES_DB:-django_traefik}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-django_traefik} -d ${POSTGRES_DB:-django_traefik}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   traefik:
-    build:
-      context: .
-      dockerfile: Dockerfile.traefik
+    image: traefik:v3.8.3
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - 80:80
       - 443:443
     volumes:
+      - "./traefik.prod.toml:/etc/traefik/traefik.toml:ro"
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
-      - "./traefik-public-certificates:/certificates"
+      - "traefik-public-certificates:/certificates"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`dashboard-django-traefik.your-domain.com`)"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
       - "traefik.http.routers.dashboard.tls=true"
       - "traefik.http.routers.dashboard.tls.certresolver=letsencrypt"
       - "traefik.http.routers.dashboard.service=api@internal"
       - "traefik.http.routers.dashboard.middlewares=auth"
-      - "traefik.http.middlewares.auth.basicauth.users=testuser:$$apr1$$jIKW.bdS$$eKXe4Lxjgy/rH65wP1iQe1"
+      - "traefik.http.middlewares.auth.basicauth.users=${TRAEFIK_BASIC_AUTH_USERS:?Set TRAEFIK_BASIC_AUTH_USERS in .env}"
 
 volumes:
   postgres_data_prod:

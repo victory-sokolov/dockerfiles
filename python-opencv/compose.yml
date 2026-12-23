@@ -4,5 +4,7 @@ services:
     container_name: my-cv-app
     build:
       context: ./
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "8085:8085"
+      - "127.0.0.1:8085:8085"

@@ -7,6 +7,27 @@ Run `make install` from the repository root with Docker and `fzf` installed. Sea
 
 A Dockerfile builds locally with the tag `dockerfiles/<directory>:latest`, using hyphens for nested directory separators and the Dockerfile suffix as the tag for variants such as `Dockerfile.prod`. A Compose file requires the Docker Compose plugin and pulls registry images and builds local service images without starting containers. Templates that depend on application files or environment settings still need those inputs.
 
+## On-demand CLI tools
+
+Build a CLI image from this repository's root. Set `tool` to `actionlint`,
+`dotenv-linter`, `img2pdf`, or `tokei`.
+
+```bash
+tool=actionlint
+docker build -t "dockerfiles/$tool" "$tool"
+```
+
+Run the tools from the project or input directory. Use a writable mount for PDF
+output. The container runs with your user and group IDs so you can edit the
+generated file on the host.
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace:ro" dockerfiles/actionlint
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace:ro" dockerfiles/dotenv-linter check .env.example
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace:ro" dockerfiles/tokei .
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" dockerfiles/img2pdf scan.jpg -o scan.pdf
+```
+
 ## Node.js / Next.js Fly.io PR previews
 
 The [node/fly-preview](node/fly-preview) bundle runs a normal Node.js or Bun application without a Cloudflare adapter. It leaves existing Dockerfiles and production deployments unchanged.

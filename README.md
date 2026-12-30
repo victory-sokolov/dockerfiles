@@ -77,6 +77,19 @@ This is not a universal Dockerfile for Python, native system dependencies, all m
 
 ### Runtime environment
 
+For a Bun/Turborepo monorepo, opt in to workspace pruning and choose the existing package scripts in the application-owned Fly config:
+
+```toml
+[build.args]
+BUN_VERSION = "1.5.0"
+PREVIEW_WORKSPACES = "@example/api @example/web"
+NEXT_CACHE_DIR = "/app/apps/web/.next/cache"
+BUILD_SCRIPT = "build:preview"
+START_SCRIPT = "start:preview"
+```
+
+The workspace names are space-separated Turbo package names. Turbo prunes the selected packages and their dependencies before frozen installation. With no workspace names, the existing single-package build remains unchanged. The Bun version and Next cache directory retain their previous defaults.
+
 Optional repository Actions secret FLY_PREVIEW_SECRETS uses the upstream review action's space-separated KEY=VALUE format. For example, with placeholder values and no spaces:
 
 ```text

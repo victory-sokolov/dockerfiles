@@ -4,7 +4,11 @@ on:
     push:
         branches: [main]
         paths:
-            - 'node/fly-preview/Dockerfile'
+            - 'node/fly-preview/**'
+            - '.github/workflows/publish-fly-preview.yml'
+    pull_request:
+        paths:
+            - 'node/fly-preview/**'
             - '.github/workflows/publish-fly-preview.yml'
     workflow_dispatch:
 
@@ -13,11 +17,21 @@ permissions:
     packages: write
 
 concurrency:
-    group: publish-fly-preview
+    group: publish-fly-preview-${{ github.ref }}
     cancel-in-progress: false
 
 jobs:
+    test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.5.0
+            - run: bun test node/fly-preview/preview.test.ts
+
     publish:
+        needs: test
         if: github.ref == 'refs/heads/main'
         uses: victory-sokolov/github-actions/.github/workflows/docker-ghcr.yml@main
         with:

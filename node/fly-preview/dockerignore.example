@@ -15,3 +15,13 @@
 **/.npmrc
 **/*.pem
 **/*.key
+**/*.p12
+**/*.p8
+**/*.jks
+**/*.keystore
+**/*.mobileprovision
+
+# Local build state
+**/.turbo
+**/.cache
+**/.expo

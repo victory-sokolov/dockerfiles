@@ -18,6 +18,7 @@ function fixture(workspaces: boolean) {
         write('package.json', {
             name: 'preview-fixture',
             private: true,
+            dependencies: { 'is-number': '7.0.0' },
             packageManager: 'bun@1.5.0',
             scripts: {
                 build: 'bun -e "Bun.write(\'built.txt\', process.env.NEXT_PUBLIC_APP_URL ?? \'missing\')"',

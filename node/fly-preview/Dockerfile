@@ -2,7 +2,7 @@
 # check=skip=SecretsUsedInArgOrEnv
 
 ARG NODE_VERSION=24
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 
 FROM oven/bun:${BUN_VERSION} AS bun
 FROM node:${NODE_VERSION}-bookworm-slim AS base
